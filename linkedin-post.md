@@ -10,7 +10,7 @@ The model uses Newton’s equation for translation, Euler’s equations for rota
 
 This is an educational simulation—not a claim that ordinary cameras already provide perfect real-world prediction. The next step would be testing it with synchronized high-speed video of real tosses.
 
-Try the simulation: [LIVE URL]
+Try the simulation: https://deterministic-flip-lab.kiarash-karami.chatgpt.site
 
 Source code: [GITHUB URL]
 
