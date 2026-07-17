@@ -21,13 +21,18 @@ test("server-renders the simulation page", async () => {
 
   const html = await response.text();
   assert.match(html, /Deterministic Flip Lab/);
-  assert.match(html, /Control the toss\. Inspect every millisecond\./);
-  assert.match(html, /Define the state\. Inspect the trajectory\./);
+  assert.match(html, /Control[\s\S]*the toss\./);
   assert.match(html, /Initial face phase/i);
-  assert.match(html, /Live telemetry/i);
-  assert.match(html, /Solver-generated phase map/i);
+  assert.match(html, /id="initial-phase"/);
+  assert.match(html, /id="vertical-speed"/);
+  assert.match(html, /id="flip-speed"/);
+  assert.match(html, /Play solved trajectory/i);
+  assert.match(html, /First-contact outcome/i);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /Initial-state map/i);
   assert.match(html, /Measurement uncertainty/i);
-  assert.match(html, /href="\/explanation"[^>]*>Explanation/);
+  assert.match(html, /href="\/explanation"/);
+  assert.match(html, /Explanation/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
 
@@ -37,10 +42,11 @@ test("server-renders the explanation page", async () => {
 
   const html = await response.text();
   assert.match(html, /Deterministic in the equations\. Uncertain in the measurement\./);
-  assert.match(html, /From six degrees of freedom to one final face\./);
+  assert.match(html, /From six degrees of freedom to one contact face\./);
   assert.match(html, /Scientific scope/i);
   assert.match(html, /Built on the mechanics literature/i);
-  assert.match(html, /href="\/"[^>]*>Simulation/);
+  assert.match(html, /href="\/"/);
+  assert.match(html, /Simulation/);
 });
 
 test("the client model is deterministic and transparent about scope", async () => {

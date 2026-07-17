@@ -9,57 +9,55 @@ export const metadata: Metadata = {
 
 export default function ExplanationPage() {
   return (
-    <main>
+    <>
       <SiteHeader active="explanation" />
 
-      <section className="hero explanation-hero" id="top">
-        <div className="hero-copy">
-          <p className="eyebrow">MODEL, ASSUMPTIONS & EVIDENCE</p>
-          <h1>Deterministic in the equations. Uncertain in the measurement.</h1>
-          <p className="hero-deck">
-            Classical mechanics assigns every complete initial state one trajectory. Probability enters when that state—or the environment—is known only approximately.
-          </p>
-          <div className="hero-actions">
-            <Link className="primary-button" href="/">Try the simulation <span aria-hidden="true">→</span></Link>
-            <a className="text-link" href="#method">Follow the derivation</a>
+      <main className="explanation-page">
+        <section className="hero explanation-hero" id="top">
+          <div className="hero-copy">
+            <p className="eyebrow">MODEL, ASSUMPTIONS & EVIDENCE</p>
+            <h1>Deterministic in the equations. Uncertain in the measurement.</h1>
+            <p className="hero-deck">
+              Classical mechanics assigns every complete initial state one trajectory. Probability enters when that state—or the environment—is known only approximately.
+            </p>
+            <div className="hero-actions">
+              <Link className="primary-button" href="/">Try the simulation <span aria-hidden="true">→</span></Link>
+            </div>
           </div>
-        </div>
-        <div className="hero-proof" aria-label="Deterministic state mapping">
-          <span className="proof-label">THE CENTRAL CLAIM</span>
-          <code>X₀ = (r₀, v₀, q₀, ω₀)</code>
-          <span className="proof-arrow" aria-hidden="true">⟶</span>
-          <code>F(X₀) = one outcome</code>
-          <p>Uncertainty belongs to our estimate of X₀, not to the classical mapping F.</p>
-        </div>
-      </section>
+          <div className="hero-proof" aria-label="Deterministic state mapping">
+            <span className="proof-label">THE CENTRAL CLAIM</span>
+            <code>X₀ = (r₀, v₀, q₀, ω₀)</code>
+            <span className="proof-arrow" aria-hidden="true">⟶</span>
+            <code>F(X₀) = one outcome</code>
+            <p>Uncertainty belongs to our estimate of X₀, not to the classical mapping F.</p>
+          </div>
+        </section>
 
-      <section className="concept-section" aria-label="Determinism and predictability">
-        <article>
-          <span>01 · DETERMINISM</span>
-          <h2>One exact state</h2>
-          <p>Specify position, velocity, orientation, angular velocity, coin geometry, forces, and contact law.</p>
-        </article>
-        <div className="concept-arrow" aria-hidden="true">→</div>
-        <article>
-          <span>02 · EVOLUTION</span>
-          <h2>One trajectory</h2>
-          <p>Newton’s and Euler’s equations advance that state through time with no random draw.</p>
-        </article>
-        <div className="concept-arrow" aria-hidden="true">→</div>
-        <article>
-          <span>03 · OUTCOME</span>
-          <h2>One final face</h2>
-          <p>The orientation at first soft contact determines heads, tails, or the narrow edge case.</p>
-        </article>
-      </section>
+        <section className="concept-section" aria-label="Determinism and predictability">
+          <article>
+            <span>01 · DETERMINISM</span>
+            <h2>One exact state</h2>
+            <p>Specify position, velocity, orientation, angular velocity, coin geometry, forces, and contact law.</p>
+          </article>
+          <article>
+            <span>02 · EVOLUTION</span>
+            <h2>One trajectory</h2>
+            <p>Newton’s and Euler’s equations advance that state through time with no random draw.</p>
+          </article>
+          <article>
+            <span>03 · OUTCOME</span>
+            <h2>One contact face</h2>
+            <p>The orientation at first soft contact determines heads, tails, or the narrow edge case.</p>
+          </article>
+        </section>
 
       <section className="method-section" id="method">
         <div className="method-intro">
           <p className="eyebrow">HOW THE MODEL WORKS</p>
-          <h2>From six degrees of freedom to one final face.</h2>
+          <h2>From six degrees of freedom to one contact face.</h2>
           <p>
             This educational model evolves translation and rigid-body rotation together. It uses a symmetric cylindrical coin,
-            orientation-dependent aerodynamic drag, constant wind, and a soft surface that absorbs the first impact.
+            orientation-dependent aerodynamic drag, constant wind, and an ideal soft-capture surface—a soft surface that absorbs the first impact.
           </p>
         </div>
         <ol className="method-steps">
@@ -113,7 +111,9 @@ export default function ExplanationPage() {
         </div>
       </section>
 
+      </main>
+
       <SiteFooter active="explanation" />
-    </main>
+    </>
   );
 }

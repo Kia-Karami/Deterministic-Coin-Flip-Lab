@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const base = new URL(`${protocol}://${host}`);
   const title = "Deterministic Flip Lab — Predict a Coin from Its Initial State";
   const description = "An interactive 3D classical-mechanics simulation showing how a measured initial state maps deterministically to a first-contact outcome.";
-  const image = new URL("/og-simulation.png", base).toString();
+  const image = new URL("/og-swiss.png", base).toString();
 
   return {
     metadataBase: base,
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       type: "website",
       url: base,
-      images: [{ url: image, width: 1633, height: 963, alt: "Deterministic Flip Lab social preview" }],
+      images: [{ url: image, width: 1731, height: 909, alt: "Swiss-style Deterministic Flip Lab social preview" }],
     },
     twitter: {
       card: "summary_large_image",
