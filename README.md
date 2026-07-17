@@ -9,6 +9,11 @@ The project separates two ideas that are often confused:
 - **Classical determinism:** one exact state produces one exact trajectory.
 - **Practical predictability:** real measurements contain uncertainty, and a small uncertainty region can cross a heads–tails boundary.
 
+## Two-page structure
+
+- `/` — the interactive simulation, phase-space map, and measurement-uncertainty experiment
+- `/explanation` — the derivation, equations, assumptions, scientific scope, and primary references
+
 ## What the simulation includes
 
 - Coupled translational and rotational motion
@@ -65,7 +70,7 @@ Then open the local URL printed by the development server.
 npm test
 ```
 
-The validation builds the production bundle, checks the server-rendered educational experience, and verifies important determinism and scientific-scope properties in the client model.
+The validation builds the production bundle, checks both server-rendered pages, and verifies important determinism and scientific-scope properties in the client model.
 
 ## Primary references
 
