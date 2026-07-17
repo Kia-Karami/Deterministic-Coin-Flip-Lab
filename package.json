@@ -1,7 +1,28 @@
 {
-  "name": "deterministic-flip-lab",
-  "version": "0.1.0",
+  "name": "deterministic-coin-flip-lab",
+  "version": "1.0.0",
   "private": true,
+  "description": "Interactive rigid-body physics simulation showing how a specified classical initial state maps to a coin's first-contact orientation.",
+  "license": "MIT",
+  "author": "Kiarash Karami",
+  "homepage": "https://deterministic-flip-lab.kiarash-karami.chatgpt.site",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kia-Karami/Deterministic-Coin-Flip-Lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kia-Karami/Deterministic-Coin-Flip-Lab/issues"
+  },
+  "keywords": [
+    "physics",
+    "classical-mechanics",
+    "coin-flip",
+    "rigid-body-dynamics",
+    "determinism",
+    "simulation",
+    "quaternion",
+    "typescript"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
@@ -11,10 +32,10 @@
     "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs && tsx --test tests/physics.test.ts",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "typecheck": "tsc --noEmit --incremental false",
+    "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
-    "drizzle-orm": "0.45.2",
     "next": "16.2.6",
     "react": "19.2.6",
     "react-dom": "19.2.6"
@@ -27,7 +48,6 @@
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.2",
     "@vitejs/plugin-rsc": "0.5.26",
-    "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
     "react-server-dom-webpack": "19.2.6",

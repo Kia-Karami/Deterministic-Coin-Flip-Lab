@@ -45,9 +45,9 @@ test("server-renders the explanation page", async () => {
 
   const html = await response.text();
   assert.match(html, /Deterministic in the equations\. Uncertain in the measurement\./);
-  assert.match(html, /From six degrees of freedom to one contact face\./);
+  assert.match(html, /From an initial state to one contact orientation\./);
   assert.match(html, /Scientific scope/i);
-  assert.match(html, /Built on the mechanics literature/i);
+  assert.match(html, /Mechanics that motivated the model/i);
   assert.match(html, /href="\/"/);
   assert.match(html, /Simulation/);
 });

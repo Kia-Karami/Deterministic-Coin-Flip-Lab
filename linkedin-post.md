@@ -1,19 +1,25 @@
-I built an interactive physics experiment around a simple question:
+# LinkedIn post draft
 
-**Is a coin toss actually random—or only unpredictable because we do not know its initial state precisely enough?**
+Within classical mechanics, can a coin’s initial state determine the result?
 
-Deterministic Flip Lab lets you define a coin’s launch velocity, angular velocity, initial tilt, axial spin, wind, and air resistance. A 3D rigid-body solver then evolves the same state into the same trajectory and predicts heads, tails, or an edge case.
+I built **Deterministic Coin Flip Lab** to explore that question interactively.
 
-The part I find most interesting is the uncertainty view. Every exact initial state still has one definite result, but a small measurement-error region can cross the boundary between heads and tails. That is the difference between classical determinism and practical predictability.
+The model starts from
 
-The model uses Newton’s equation for translation, Euler’s equations for rotation, quaternion orientation, aerodynamic drag, and oriented-cylinder contact geometry.
+`X₀ = (r₀, v₀, q₀, ω₀) → F(X₀) ∈ {H, T, E}`
 
-This is an educational simulation—not a claim that ordinary cameras already provide perfect real-world prediction. The next step would be testing it with synchronized high-speed video of real tosses.
+and evolves planar translation plus three-dimensional rigid-body rotation with Newton’s equation, Euler’s equations, quaternion orientation, aerodynamic drag, wind, and oriented-cylinder contact geometry.
 
-Try the simulation: https://deterministic-flip-lab.kiarash-karami.chatgpt.site
+For a specified state, the solver is deterministic: the same input produces the same trajectory and the same orientation at idealized first contact. The animation now keeps both the predicted side and the contact rule visible in the frame.
 
-Source code: [GITHUB URL]
+The uncertainty experiment is the part I find most interesting. It expands a small measurement region around upward velocity and flip rate. Every exact point still has one result, but the region can cross an outcome boundary. That is the difference between determinism in the model and predictability with finite measurements.
 
-I would love feedback from people working in classical mechanics, dynamical systems, computer vision, or uncertainty quantification.
+This is an educational first-contact simulation—not a claim that ordinary cameras already provide perfect real-world prediction. Bounce, friction, rocking, rolling, and final settling are intentionally outside its scope.
 
-#Physics #ClassicalMechanics #Simulation #DynamicalSystems #ScienceCommunication #OpenSource
+Live simulation: https://deterministic-flip-lab.kiarash-karami.chatgpt.site
+
+Source code: https://github.com/Kia-Karami/Deterministic-Coin-Flip-Lab
+
+I would love feedback from people working in classical mechanics, dynamical systems, computer vision, numerical methods, or uncertainty quantification.
+
+#Physics #ClassicalMechanics #Simulation #OpenSource #ScienceCommunication

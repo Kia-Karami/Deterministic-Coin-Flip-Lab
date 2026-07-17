@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Deterministic Coin Flip Lab"
+type: software
+authors:
+  - family-names: "Karami"
+    given-names: "Kiarash"
+version: "1.0.0"
+date-released: "2026-07-17"
+license: MIT
+repository-code: "https://github.com/Kia-Karami/Deterministic-Coin-Flip-Lab"
+url: "https://deterministic-flip-lab.kiarash-karami.chatgpt.site"
+abstract: "An interactive rigid-body physics experiment showing how a specified classical initial state maps reproducibly to a coin's orientation at idealized first contact."

@@ -3,7 +3,7 @@ import { FlipLab } from "./FlipLab";
 
 export const metadata: Metadata = {
   title: "Simulation — Deterministic Flip Lab",
-  description: "Set a coin's release phase and initial state, inspect every millisecond, and predict its orientation at first contact.",
+  description: "Specify a coin's classical initial state, solve its trajectory, and classify its orientation at idealized first contact.",
 };
 
 export default function Home() {
