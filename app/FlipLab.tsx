@@ -322,29 +322,100 @@ function interpolateResult(result: Result, progress: number): Sample {
   };
 }
 
-function project(point: Vec3, width: number, height: number) {
-  const scaleFactor = Math.min(width / 2.25, height / 1.8);
-  return {
-    x: width * 0.5 + point.x * scaleFactor + point.z * scaleFactor * 0.28,
-    y: height * 0.89 - point.y * scaleFactor + point.z * scaleFactor * 0.09,
-    scale: scaleFactor,
+export type FlightView = {
+  scale: number;
+  originX: number;
+  groundY: number;
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+
+export function fitFlightView(samples: Sample[], width: number, height: number): FlightView {
+  const compact = width < 520;
+  const padding = {
+    top: compact ? 64 : 84,
+    right: compact ? 28 : 42,
+    bottom: compact ? 34 : 44,
+    left: compact ? 28 : 42,
   };
+  const projectedX = samples.map((sample) => sample.position.x + sample.position.z * 0.28);
+  const projectedY = samples.map((sample) => sample.position.y - sample.position.z * 0.09);
+  const minX = Math.min(-0.9, ...projectedX);
+  const maxX = Math.max(0.65, ...projectedX);
+  const minY = Math.min(0, ...projectedY);
+  const maxY = Math.max(1.9, ...projectedY);
+  const rangeX = Math.max(0.25, maxX - minX);
+  const rangeY = Math.max(0.25, maxY - minY);
+  const availableWidth = Math.max(1, width - padding.left - padding.right);
+  const availableHeight = Math.max(1, height - padding.top - padding.bottom);
+  const scaleFactor = Math.max(1, Math.min(availableWidth / rangeX, availableHeight / rangeY));
+  const spareX = Math.max(0, availableWidth - rangeX * scaleFactor);
+  const spareY = Math.max(0, availableHeight - rangeY * scaleFactor);
+  return {
+    scale: scaleFactor,
+    originX: padding.left + spareX / 2 - minX * scaleFactor,
+    groundY: padding.top + spareY / 2 + maxY * scaleFactor,
+    ...padding,
+  };
+}
+
+export function projectFlightPoint(point: Vec3, view: FlightView) {
+  return {
+    x: view.originX + point.x * view.scale + point.z * view.scale * 0.28,
+    y: view.groundY - point.y * view.scale + point.z * view.scale * 0.09,
+    scale: view.scale,
+  };
+}
+
+const SWISS_CANVAS = {
+  paper: "#f2f2ef",
+  white: "#ffffff",
+  ink: "#11110f",
+  muted: "#62625d",
+  line: "#b9b9b2",
+  grid: "rgba(17,17,15,.075)",
+  future: "rgba(17,17,15,.28)",
+  red: "#e2212f",
+  coinEdge: "#2c2c29",
+} as const;
+
+function coinDisplayRadius(width: number) {
+  return Math.max(14, Math.min(27, width * 0.038));
+}
+
+function coinScreenLift(sample: Sample, width: number, view: FlightView) {
+  const radiusPixels = coinDisplayRadius(width);
+  const thicknessPixels = radiusPixels * THICKNESS / RADIUS;
+  const normal = qRotate(sample.orientation, { x: 0, y: 0, z: 1 });
+  const axisU = qRotate(sample.orientation, { x: 1, y: 0, z: 0 });
+  const axisV = qRotate(sample.orientation, { x: 0, y: 1, z: 0 });
+  const projectedU = -axisU.y + axisU.z * 0.09;
+  const projectedV = -axisV.y + axisV.z * 0.09;
+  const projectedNormal = -normal.y + normal.z * 0.09;
+  const verticalExtent = radiusPixels * Math.hypot(projectedU, projectedV) +
+    thicknessPixels * 0.5 * Math.abs(projectedNormal);
+  const center = projectFlightPoint(sample.position, view);
+  return Math.max(0, center.y + verticalExtent - (view.groundY - 1));
 }
 
 function drawCoin(
   ctx: CanvasRenderingContext2D,
   sample: Sample,
   width: number,
-  height: number,
+  view: FlightView,
+  screenLift: number,
 ) {
-  const displayScale = 5.5;
-  const displayRadius = RADIUS * displayScale;
-  const displayThickness = THICKNESS * displayScale;
-  const center = project(sample.position, width, height);
+  const displayRadiusPixels = coinDisplayRadius(width);
+  const displayRadius = displayRadiusPixels / view.scale;
+  const displayThickness = displayRadius * THICKNESS / RADIUS;
+  const physicalCenter = projectFlightPoint(sample.position, view);
+  const center = { ...physicalCenter, y: physicalCenter.y - screenLift };
   const normal = qRotate(sample.orientation, { x: 0, y: 0, z: 1 });
   const axisU = qRotate(sample.orientation, { x: 1, y: 0, z: 0 });
   const axisV = qRotate(sample.orientation, { x: 0, y: 1, z: 0 });
-  const camera: Vec3 = normalize({ x: 0.1, y: 0.05, z: 1 });
+  const camera: Vec3 = normalize({ x: -0.28, y: 0.09, z: 1 });
   const facing = normal.x * camera.x + normal.y * camera.y + normal.z * camera.z;
   const frontNormal = facing >= 0 ? normal : scale(normal, -1);
   const frontOffset = scale(frontNormal, displayThickness / 2);
@@ -359,7 +430,8 @@ function drawCoin(
         add(sample.position, offset),
         add(scale(axisU, Math.cos(a) * displayRadius), scale(axisV, Math.sin(a) * displayRadius)),
       );
-      points.push(project(world, width, height));
+      const point = projectFlightPoint(world, view);
+      points.push({ ...point, y: point.y - screenLift });
     }
     return points;
   }
@@ -371,8 +443,11 @@ function drawCoin(
   ctx.moveTo(back[0].x, back[0].y);
   for (const p of back) ctx.lineTo(p.x, p.y);
   ctx.closePath();
-  ctx.fillStyle = "#7b6031";
+  ctx.fillStyle = SWISS_CANVAS.ink;
   ctx.fill();
+  ctx.strokeStyle = SWISS_CANVAS.ink;
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
   for (let i = 0; i < count; i += 1) {
     ctx.beginPath();
@@ -381,7 +456,7 @@ function drawCoin(
     ctx.lineTo(front[i + 1].x, front[i + 1].y);
     ctx.lineTo(front[i].x, front[i].y);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? "#b58a43" : "#8f6d38";
+    ctx.fillStyle = SWISS_CANVAS.coinEdge;
     ctx.fill();
   }
 
@@ -390,19 +465,22 @@ function drawCoin(
   for (const p of front) ctx.lineTo(p.x, p.y);
   ctx.closePath();
   const visibleHeads = facing >= 0;
-  ctx.fillStyle = visibleHeads ? "#f1c86b" : "#78a9ff";
+  ctx.fillStyle = visibleHeads ? SWISS_CANVAS.paper : SWISS_CANVAS.red;
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,.66)";
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = SWISS_CANVAS.ink;
+  ctx.lineWidth = 2;
   ctx.stroke();
 
   const apparent = Math.abs(facing);
   if (apparent > 0.22) {
-    ctx.fillStyle = "#0b1020";
-    ctx.font = `600 ${Math.max(12, center.scale * displayRadius * 0.72)}px ui-monospace, SFMono-Regular, monospace`;
+    const projectedFrontCenter = projectFlightPoint(add(sample.position, frontOffset), view);
+    const frontCenter = { ...projectedFrontCenter, y: projectedFrontCenter.y - screenLift };
+    const faceSize = Math.max(14, Math.min(30, center.scale * displayRadius * 0.75));
+    ctx.fillStyle = visibleHeads ? SWISS_CANVAS.ink : SWISS_CANVAS.white;
+    ctx.font = `500 ${faceSize}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(visibleHeads ? "H" : "T", center.x, center.y);
+    ctx.fillText(visibleHeads ? "H" : "T", frontCenter.x, frontCenter.y);
   }
   ctx.restore();
 }
@@ -416,7 +494,7 @@ function drawFlight(
   const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const width = Math.max(1, rect.width);
-  const height = Math.max(330, rect.height);
+  const height = Math.max(1, rect.height);
   if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -425,120 +503,208 @@ function drawFlight(
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
-
-  const gradient = ctx.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "#101933");
-  gradient.addColorStop(1, "#080c18");
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = SWISS_CANVAS.paper;
   ctx.fillRect(0, 0, width, height);
+  if (width < 80 || height < 80) return;
 
+  const compact = width < 520;
+  const view = fitFlightView(result.samples, width, height);
+  const gutter = compact ? 14 : 22;
+  const headerHeight = compact ? 42 : 52;
+  const labelFont = `500 ${compact ? 9 : 10}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  const headingFont = `500 ${compact ? 9 : 11}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
   const apex = result.samples.reduce((highest, sample) => sample.position.y > highest.position.y ? sample : highest, result.samples[0]);
   const altitudeMax = Math.max(1.5, Math.ceil(result.apexHeight * 2) / 2);
-  ctx.font = "10px ui-monospace, SFMono-Regular, monospace";
+
+  ctx.strokeStyle = SWISS_CANVAS.grid;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  const columns = compact ? 6 : 12;
+  for (let column = 0; column <= columns; column += 1) {
+    const x = gutter + (width - gutter * 2) * column / columns;
+    ctx.beginPath();
+    ctx.moveTo(x, headerHeight);
+    ctx.lineTo(x, view.groundY);
+    ctx.stroke();
+  }
+
+  ctx.font = labelFont;
   ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
   for (let altitude = 0.5; altitude <= altitudeMax; altitude += 0.5) {
-    const a = project({ x: -1.25, y: altitude, z: 0 }, width, height);
-    const b = project({ x: 1.25, y: altitude, z: 0 }, width, height);
-    ctx.strokeStyle = "rgba(139,165,218,.07)";
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    ctx.fillStyle = "rgba(180,196,228,.42)";
-    ctx.fillText(`${altitude.toFixed(1)} m`, Math.max(8, a.x + 5), a.y - 5);
+    const y = projectFlightPoint({ x: 0, y: altitude, z: 0 }, view).y;
+    if (y <= headerHeight + 5 || y >= view.groundY) continue;
+    ctx.strokeStyle = SWISS_CANVAS.grid;
+    ctx.beginPath();
+    ctx.moveTo(gutter, y);
+    ctx.lineTo(width - gutter, y);
+    ctx.stroke();
+    ctx.fillStyle = SWISS_CANVAS.muted;
+    ctx.fillText(altitude.toFixed(1), gutter + 4, y - 5);
   }
+  ctx.fillStyle = SWISS_CANVAS.muted;
+  ctx.fillText("HEIGHT / m", gutter, headerHeight + 16);
 
-  ctx.strokeStyle = "rgba(139,165,218,.12)";
+  ctx.strokeStyle = SWISS_CANVAS.ink;
   ctx.lineWidth = 1;
-  const floorY = project({ x: 0, y: 0, z: 0 }, width, height).y;
-  for (let z = -1.2; z <= 1.2; z += 0.2) {
-    const a = project({ x: -1.25, y: 0, z }, width, height);
-    const b = project({ x: 1.25, y: 0, z }, width, height);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  }
-  for (let x = -1.2; x <= 1.2; x += 0.2) {
-    const a = project({ x, y: 0, z: -1.2 }, width, height);
-    const b = project({ x, y: 0, z: 1.2 }, width, height);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  }
-
-  ctx.strokeStyle = "rgba(196,210,240,.16)";
-  ctx.lineWidth = 1;
-  ctx.setLineDash([2, 7]);
   ctx.beginPath();
-  result.samples.forEach((sample, index) => {
-    const p = project(sample.position, width, height);
-    if (index === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-  });
+  ctx.moveTo(gutter, view.groundY);
+  ctx.lineTo(width - gutter, view.groundY);
   ctx.stroke();
+  ctx.fillStyle = SWISS_CANVAS.ink;
+  ctx.fillText(compact ? "Y=0 m / CONTACT" : "Y = 0 m / CONTACT PLANE", gutter, Math.min(height - 8, view.groundY + 15));
 
+  const strokeTrajectory = (until: number, color: string, lineWidth: number, dash: number[]) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.setLineDash(dash);
+    ctx.lineCap = "butt";
+    ctx.lineJoin = "miter";
+    ctx.beginPath();
+    let started = false;
+    result.samples.forEach((sample) => {
+      if (sample.time > until) return;
+      const point = projectFlightPoint(sample.position, view);
+      if (!started) {
+        ctx.moveTo(point.x, point.y);
+        started = true;
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+    if (started) ctx.stroke();
+  };
+
+  strokeTrajectory(Number.POSITIVE_INFINITY, SWISS_CANVAS.future, 1, [3, 5]);
   const currentTime = result.time * progress;
-  ctx.strokeStyle = "rgba(241,200,107,.66)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  let started = false;
-  result.samples.forEach((s) => {
-    if (s.time > currentTime) return;
-    const p = project(s.position, width, height);
-    if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
-  });
-  ctx.stroke();
+  strokeTrajectory(currentTime, SWISS_CANVAS.red, compact ? 2 : 2.5, []);
   ctx.setLineDash([]);
 
-  function drawMarker(sample: Sample, label: string, visible = true) {
+  function drawMarker(sample: Sample, label: string, visible = true, outlined = false) {
     if (!visible) return;
-    const p = project(sample.position, width, height);
-    ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#f1c86b"; ctx.fill();
-    ctx.fillStyle = "rgba(231,237,250,.72)";
-    ctx.font = "10px ui-monospace, SFMono-Regular, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText(label, p.x + 8, p.y - 8);
+    const point = projectFlightPoint(sample.position, view);
+    const size = outlined ? 7 : 6;
+    if (outlined) {
+      ctx.strokeStyle = SWISS_CANVAS.red;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(point.x - size / 2, point.y - size / 2, size, size);
+    } else {
+      ctx.fillStyle = label.startsWith("R") ? SWISS_CANVAS.ink : SWISS_CANVAS.red;
+      ctx.fillRect(point.x - size / 2, point.y - size / 2, size, size);
+    }
+    const below = point.y < headerHeight + 28;
+    ctx.fillStyle = SWISS_CANVAS.ink;
+    ctx.font = labelFont;
+    const labelOffset = coinDisplayRadius(width) + 8;
+    const rightAligned = point.x + labelOffset + ctx.measureText(label).width > width - gutter;
+    ctx.textAlign = rightAligned ? "right" : "left";
+    const labelX = Math.max(gutter, Math.min(width - gutter, point.x + (rightAligned ? -labelOffset : labelOffset)));
+    const labelY = Math.max(headerHeight + 13, Math.min(height - 9, point.y + (below ? 17 : -9)));
+    ctx.fillText(label, labelX, labelY);
   }
-  drawMarker(result.samples[0], "RELEASE");
-  drawMarker(apex, `APEX ${apex.position.y.toFixed(2)} m`, currentTime >= apex.time);
-  drawMarker(result.samples[result.samples.length - 1], "FIRST CONTACT", progress >= 0.995);
+  drawMarker(result.samples[0], compact ? "R" : "RELEASE");
+  drawMarker(apex, compact ? `A / ${apex.position.y.toFixed(2)}` : `APEX / ${apex.position.y.toFixed(2)} m`, currentTime >= apex.time, true);
+  drawMarker(
+    result.samples[result.samples.length - 1],
+    compact ? `C / ${result.face[0]}` : `CONTACT / ${result.face}`,
+    progress >= 0.995,
+  );
 
   const sample = interpolateResult(result, progress);
-  const shadowCenter = project({ x: sample.position.x, y: 0, z: sample.position.z }, width, height);
-  const altitude = Math.max(0, sample.position.y);
+  const physicalCenter = projectFlightPoint(sample.position, view);
+  const screenLift = coinScreenLift(sample, width, view);
+  const center = { ...physicalCenter, y: physicalCenter.y - screenLift };
+  ctx.strokeStyle = SWISS_CANVAS.line;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 4]);
   ctx.beginPath();
-  ctx.ellipse(shadowCenter.x, floorY + (shadowCenter.y - floorY), 31 + altitude * 5, 7 + altitude, 0, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(0,0,0,${Math.max(0.08, 0.28 - altitude * 0.1)})`;
-  ctx.fill();
+  ctx.moveTo(center.x, center.y);
+  ctx.lineTo(center.x, view.groundY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = SWISS_CANVAS.red;
+  ctx.fillRect(center.x - 2, view.groundY - 2, 4, 4);
 
   if (Math.abs(wind) > 0.05) {
-    ctx.strokeStyle = "rgba(120,169,255,.28)";
-    ctx.lineWidth = 1;
     const direction = Math.sign(wind);
-    for (let i = 0; i < 7; i += 1) {
-      const y = 58 + i * 31;
-      const x = width * 0.12 + ((i * 83) % Math.max(120, width * 0.65));
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + direction * (22 + Math.abs(wind) * 4), y);
-      ctx.stroke();
-    }
+    const arrowLength = Math.min(compact ? 36 : 58, 26 + Math.abs(wind) * 5);
+    const startX = direction > 0 ? width - gutter - arrowLength : width - gutter;
+    const endX = startX + direction * arrowLength;
+    const y = headerHeight + (compact ? 17 : 21);
+    ctx.strokeStyle = SWISS_CANVAS.red;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.lineTo(endX, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(endX, y);
+    ctx.lineTo(endX - direction * 6, y - 3);
+    ctx.lineTo(endX - direction * 6, y + 3);
+    ctx.closePath();
+    ctx.fillStyle = SWISS_CANVAS.red;
+    ctx.fill();
+    ctx.font = labelFont;
+    ctx.textAlign = "right";
+    ctx.fillStyle = SWISS_CANVAS.ink;
+    ctx.fillText(compact ? "WIND" : `WIND / ${wind.toFixed(1)} m·s⁻¹`, width - gutter, y - 7);
   }
 
   const normal = qRotate(sample.orientation, { x: 0, y: 0, z: 1 });
-  const center = project(sample.position, width, height);
-  function drawVector(vector: Vec3, length: number, color: string, label: string) {
-    const end = project(add(sample.position, scale(normalize(vector), length)), width, height);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(center.x, center.y); ctx.lineTo(end.x, end.y); ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = "10px ui-monospace, SFMono-Regular, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText(label, end.x + 4, end.y - 3);
+  const normalLength = (coinDisplayRadius(width) + 16) / view.scale;
+  const projectedNormalEnd = projectFlightPoint(add(sample.position, scale(normalize(normal), normalLength)), view);
+  const rawNormalEnd = { ...projectedNormalEnd, y: projectedNormalEnd.y - screenLift };
+  const normalDelta = { x: rawNormalEnd.x - center.x, y: rawNormalEnd.y - center.y };
+  const safeBounds = {
+    left: gutter + 4,
+    right: width - gutter - 4,
+    top: headerHeight + 8,
+    bottom: view.groundY - 6,
+  };
+  let normalScale = 1;
+  if (normalDelta.x < 0 && rawNormalEnd.x < safeBounds.left) normalScale = Math.min(normalScale, (safeBounds.left - center.x) / normalDelta.x);
+  if (normalDelta.x > 0 && rawNormalEnd.x > safeBounds.right) normalScale = Math.min(normalScale, (safeBounds.right - center.x) / normalDelta.x);
+  if (normalDelta.y < 0 && rawNormalEnd.y < safeBounds.top) normalScale = Math.min(normalScale, (safeBounds.top - center.y) / normalDelta.y);
+  if (normalDelta.y > 0 && rawNormalEnd.y > safeBounds.bottom) normalScale = Math.min(normalScale, (safeBounds.bottom - center.y) / normalDelta.y);
+  normalScale = Math.max(0, Math.min(1, normalScale));
+  const normalEnd = {
+    x: center.x + normalDelta.x * normalScale,
+    y: center.y + normalDelta.y * normalScale,
+  };
+  const visibleNormalLength = Math.hypot(normalEnd.x - center.x, normalEnd.y - center.y);
+  if (visibleNormalLength > coinDisplayRadius(width) + 6) {
+    ctx.strokeStyle = SWISS_CANVAS.ink;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(center.x, center.y);
+    ctx.lineTo(normalEnd.x, normalEnd.y);
+    ctx.stroke();
+    ctx.fillStyle = SWISS_CANVAS.ink;
+    ctx.fillRect(normalEnd.x - 2, normalEnd.y - 2, 4, 4);
+    ctx.font = labelFont;
+    ctx.textAlign = normalEnd.x > width - gutter - 18 ? "right" : "left";
+    ctx.fillText("N", normalEnd.x + (ctx.textAlign === "right" ? -5 : 5), normalEnd.y - 4);
   }
-  drawVector(normal, 0.16, "rgba(120,169,255,.82)", "n");
-  if (magnitude(sample.velocity) > 0.01) drawVector(sample.velocity, 0.13, "rgba(241,200,107,.72)", "v");
-  drawCoin(ctx, sample, width, height);
 
-  ctx.fillStyle = "rgba(232,238,250,.76)";
-  ctx.font = "11px ui-monospace, SFMono-Regular, monospace";
+  drawCoin(ctx, sample, width, view, screenLift);
+
+  ctx.fillStyle = SWISS_CANVAS.paper;
+  ctx.fillRect(0, 0, width, headerHeight);
+  ctx.strokeStyle = SWISS_CANVAS.ink;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(gutter, headerHeight - 0.5);
+  ctx.lineTo(width - gutter, headerHeight - 0.5);
+  ctx.stroke();
+  ctx.fillStyle = SWISS_CANVAS.red;
+  ctx.fillRect(gutter, compact ? 13 : 16, compact ? 6 : 8, compact ? 15 : 19);
+  ctx.fillStyle = SWISS_CANVAS.ink;
+  ctx.font = headingFont;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(compact ? "01 / TRAJECTORY" : "01 / SOLVED TRAJECTORY", gutter + (compact ? 13 : 17), headerHeight / 2);
   ctx.textAlign = "right";
-  ctx.fillText(`t = ${sample.time.toFixed(3)} s`, width - 18, height - 18);
+  ctx.fillText(`T / ${sample.time.toFixed(3)} s`, width - gutter, headerHeight / 2);
 }
 
 function buildPhaseMap(params: Params): PhaseMap {
@@ -980,7 +1146,8 @@ export function FlipLab() {
                 <canvas
                   ref={flightCanvas}
                   className="flight-canvas"
-                  aria-label={`Deterministic coin trajectory at ${currentSample.time.toFixed(3)} seconds, predicting ${result.face.toLowerCase()} at first contact`}
+                  role="img"
+                  aria-label={`Solved deterministic coin trajectory predicting ${result.face.toLowerCase()} at idealized first contact`}
                 >The solved trajectory reaches {result.apexHeight.toFixed(2)} metres and predicts {result.face.toLowerCase()}.</canvas>
               </div>
               <div className="stage-controls">

@@ -29,6 +29,7 @@ test("server-renders the simulation page", async () => {
   assert.match(html, /Play solved trajectory/i);
   assert.match(html, /First-contact outcome/i);
   assert.match(html, /aria-live="polite"/);
+  assert.match(html, /<canvas[^>]*class="flight-canvas"[^>]*role="img"/);
   assert.match(html, /Initial-state map/i);
   assert.match(html, /Measurement uncertainty/i);
   assert.match(html, /href="\/explanation"/);
@@ -58,9 +59,12 @@ test("the client model is deterministic and transparent about scope", async () =
   assert.match(source, /function supportGap/);
   assert.match(source, /function buildPhaseMap/);
   assert.match(source, /count = 81/);
+  assert.match(source, /const SWISS_CANVAS/);
+  assert.match(source, /SOLVED TRAJECTORY/);
   assert.match(source, /Bounce, friction, rocking, rolling/);
   assert.match(explanation, /Euler’s rigid-body equations/);
   assert.match(explanation, /soft surface that absorbs the first impact/);
   assert.match(explanation, /Does not claim/i);
+  assert.doesNotMatch(source, /createLinearGradient/);
   assert.doesNotMatch(source, /Math\.random/);
 });

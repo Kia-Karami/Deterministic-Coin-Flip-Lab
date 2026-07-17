@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BASE_PARAMS, PRESETS, simulate, type Params } from "../app/FlipLab";
+import {
+  BASE_PARAMS,
+  PRESETS,
+  fitFlightView,
+  projectFlightPoint,
+  simulate,
+  type Params,
+} from "../app/FlipLab";
 
 test("identical complete states produce identical trajectories", () => {
   const first = simulate(BASE_PARAMS);
@@ -72,4 +79,46 @@ test("all valid control extremes remain finite and normalized", () => {
       assert.ok(Math.abs(norm - 1) < 1e-9);
     }
   }
+});
+
+test("the fitted flight view keeps trajectory sample centers inside responsive canvases", () => {
+  const states: Params[] = [
+    BASE_PARAMS,
+    { ...BASE_PARAMS, releaseHeight: 0.4, horizontalSpeed: 0, verticalSpeed: 1, initialPhase: -180, cant: -30, flipSpeed: 0, wobbleSpeed: -30, axialSpin: -50, wind: -5 },
+    { ...BASE_PARAMS, releaseHeight: 2, horizontalSpeed: 2, verticalSpeed: 5, initialPhase: 180, cant: 30, flipSpeed: 120, wobbleSpeed: 30, axialSpin: 50, wind: 5 },
+  ];
+  const viewports = [[280, 210], [720, 405], [1000, 562]] as const;
+
+  for (const params of states) {
+    const result = simulate(params);
+    for (const [width, height] of viewports) {
+      const view = fitFlightView(result.samples, width, height);
+      assert.ok(Number.isFinite(view.scale) && view.scale > 0);
+      for (const sample of result.samples) {
+        const point = projectFlightPoint(sample.position, view);
+        assert.ok(Number.isFinite(point.x) && Number.isFinite(point.y));
+        assert.ok(point.x >= view.left - 1 && point.x <= width - view.right + 1);
+        assert.ok(point.y >= view.top - 1 && point.y <= height - view.bottom + 1);
+      }
+    }
+  }
+});
+
+test("the flight view keeps a stable physical scale until a trajectory needs more room", () => {
+  const baseView = fitFlightView(simulate(BASE_PARAMS).samples, 720, 405);
+  const smallerView = fitFlightView(simulate({
+    ...BASE_PARAMS,
+    releaseHeight: 0.8,
+    horizontalSpeed: 0.4,
+    verticalSpeed: 2,
+  }).samples, 720, 405);
+  const expandedView = fitFlightView(simulate({
+    ...BASE_PARAMS,
+    releaseHeight: 2,
+    horizontalSpeed: 2,
+    verticalSpeed: 5,
+  }).samples, 720, 405);
+
+  assert.deepEqual(smallerView, baseView);
+  assert.ok(expandedView.scale < baseView.scale);
 });
