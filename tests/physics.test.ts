@@ -4,6 +4,7 @@ import {
   BASE_PARAMS,
   PRESETS,
   fitFlightView,
+  formatContactDecision,
   projectFlightPoint,
   simulate,
   type Params,
@@ -61,6 +62,16 @@ test("presets demonstrate the outcomes named in the interface", () => {
   assert.equal(simulate(PRESETS["Clear heads"], { record: false }).face, "HEADS");
   assert.equal(simulate(PRESETS["Clear tails"], { record: false }).face, "TAILS");
   assert.equal(simulate(PRESETS["Near edge"], { record: false }).face, "EDGE");
+});
+
+test("the displayed contact equation matches the solver classification rule", () => {
+  const heads = simulate(PRESETS["Clear heads"], { record: false });
+  const tails = simulate(PRESETS["Clear tails"], { record: false });
+  const edge = simulate(PRESETS["Near edge"], { record: false });
+
+  assert.match(formatContactDecision(heads), /≥ \+0\.035 ⇒ HEADS$/);
+  assert.match(formatContactDecision(tails), /≤ −0\.035 ⇒ TAILS$/);
+  assert.match(formatContactDecision(edge), /< ε = 0\.035 ⇒ EDGE$/);
 });
 
 test("all valid control extremes remain finite and normalized", () => {

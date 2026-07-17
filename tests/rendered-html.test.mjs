@@ -26,10 +26,12 @@ test("server-renders the simulation page", async () => {
   assert.match(html, /id="initial-phase"/);
   assert.match(html, /id="vertical-speed"/);
   assert.match(html, /id="flip-speed"/);
-  assert.match(html, /Play solved trajectory/i);
+  assert.match(html, /Play trajectory/i);
   assert.match(html, /First-contact outcome/i);
   assert.match(html, /aria-live="polite"/);
   assert.match(html, /<canvas[^>]*class="flight-canvas"[^>]*role="img"/);
+  assert.match(html, /Predicted side:/i);
+  assert.doesNotMatch(html, /Replay uses state|Return to release|Impact speed|Impact nᵧ/i);
   assert.match(html, /Initial-state map/i);
   assert.match(html, /Measurement uncertainty/i);
   assert.match(html, /href="\/explanation"/);
@@ -61,6 +63,9 @@ test("the client model is deterministic and transparent about scope", async () =
   assert.match(source, /count = 81/);
   assert.match(source, /const SWISS_CANVAS/);
   assert.match(source, /SOLVED TRAJECTORY/);
+  assert.match(source, /PREDICTED SIDE/);
+  assert.match(source, /n_y\(t_c\)/);
+  assert.match(source, /n\(t_c\) = R\(q\(t_c\)\) e_z/);
   assert.match(source, /Bounce, friction, rocking, rolling/);
   assert.match(explanation, /Euler’s rigid-body equations/);
   assert.match(explanation, /soft surface that absorbs the first impact/);

@@ -317,7 +317,7 @@ footer > a span {
 }
 
 .lab-heading {
-  margin-bottom: 42px;
+  margin-bottom: 30px;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--grid-gap);
@@ -325,7 +325,7 @@ footer > a span {
 }
 
 .lab-heading > div:first-child {
-  grid-column: 1 / span 8;
+  grid-column: 1 / 13;
 }
 
 .lab-heading h2,
@@ -335,32 +335,6 @@ footer > a span {
   font-weight: 500;
   letter-spacing: -0.06em;
   line-height: 0.92;
-}
-
-.lab-outcome {
-  grid-column: 10 / 13;
-  min-height: 112px;
-  padding: 14px 0 0 20px;
-  border-top: 1px solid var(--ink);
-  border-left: 1px solid var(--line);
-  display: grid;
-  align-content: space-between;
-}
-
-.lab-outcome span {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.lab-outcome strong {
-  color: var(--accent);
-  font-size: clamp(28px, 3vw, 44px);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1;
 }
 
 .simulator-grid {
@@ -379,7 +353,7 @@ footer > a span {
 
 .panel-topline {
   min-height: 44px;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -408,7 +382,7 @@ footer > a span {
 }
 
 .preset-select {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   display: grid;
   gap: 8px;
 }
@@ -451,7 +425,7 @@ footer > a span {
 }
 
 .control-row {
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 9px 12px;
@@ -634,7 +608,7 @@ input[type="range"]::-moz-range-thumb {
   grid-column: 4 / 13;
   min-width: 0;
   display: grid;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto;
   align-content: start;
 }
 
@@ -655,10 +629,12 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .stage-controls {
-  padding: 18px 0 20px 24px;
+  padding: 14px 0 14px 24px;
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
 }
 
 .playback-row {
@@ -668,7 +644,6 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .run-button,
-.secondary-button,
 .primary-button,
 .copy-state-button {
   min-height: 44px;
@@ -696,7 +671,6 @@ input[type="range"]::-moz-range-thumb {
   background: var(--accent);
 }
 
-.secondary-button:hover,
 .copy-state-button:hover {
   border-color: var(--accent);
   color: var(--accent);
@@ -721,47 +695,11 @@ input[type="range"]::-moz-range-thumb {
   text-align: right;
 }
 
-.same-state-note,
 .micro-note {
   margin: 0;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
-}
-
-.same-state-note {
-  font-family: var(--mono);
-}
-
-.result-strip {
-  margin: 0 0 0 24px;
-  border-top: 1px solid var(--ink);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.result-strip > div {
-  min-height: 84px;
-  padding: 14px 12px 12px 0;
-  display: grid;
-  align-content: space-between;
-}
-
-.result-strip > div + div {
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
-}
-
-.result-strip dt {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.result-strip dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: clamp(12px, 1.25vw, 16px);
-  font-variant-numeric: tabular-nums;
 }
 
 .state-details {
@@ -1408,13 +1346,8 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 5 / 13;
   }
 
-  .lab-heading > div:first-child,
   .analysis-heading {
     grid-column: 1 / span 8;
-  }
-
-  .lab-outcome {
-    grid-column: 9 / 13;
   }
 
   .simulator-grid {
@@ -1448,8 +1381,7 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 1 / -1;
   }
 
-  .stage-controls,
-  .result-strip {
+  .stage-controls {
     margin-left: 0;
     padding-left: 0;
   }
@@ -1604,15 +1536,8 @@ input[type="range"]::-moz-range-thumb {
     row-gap: 30px;
   }
 
-  .lab-heading > div:first-child,
-  .lab-outcome {
+  .lab-heading > div:first-child {
     grid-column: 1 / 13;
-  }
-
-  .lab-outcome {
-    min-height: 92px;
-    padding-left: 0;
-    border-left: 0;
   }
 
   .control-panel {
@@ -1629,6 +1554,7 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .stage-controls {
+    grid-template-columns: 1fr;
     padding-top: 16px;
   }
 
@@ -1653,20 +1579,6 @@ input[type="range"]::-moz-range-thumb {
 
   .timeline-control output {
     min-width: 0;
-  }
-
-  .result-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .result-strip > div:nth-child(3) {
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .result-strip > div:nth-child(4) {
-    border-top: 1px solid var(--line);
   }
 
   .state-details summary {

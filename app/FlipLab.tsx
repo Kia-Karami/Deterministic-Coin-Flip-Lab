@@ -165,6 +165,21 @@ function classify(normal: Vec3): Face {
   return normal.y > 0 ? "HEADS" : "TAILS";
 }
 
+export function formatContactDecision(
+  result: Pick<Result, "face" | "impactNormal">,
+  compact = false,
+) {
+  const normalY = result.impactNormal.y;
+  const precision = compact ? 3 : 4;
+  const signedValue = `${normalY >= 0 ? "+" : "−"}${Math.abs(normalY).toFixed(precision)}`;
+  const face = compact ? result.face[0] : result.face;
+  if (result.face === "EDGE") {
+    return `|n_y(t_c)| = ${Math.abs(normalY).toFixed(precision)} < ε = 0.035 ⇒ ${face}`;
+  }
+  const comparison = result.face === "HEADS" ? "≥ +0.035" : "≤ −0.035";
+  return `n_y(t_c) = ${signedValue} ${comparison} ⇒ ${face}`;
+}
+
 function mechanicalEnergy(position: Vec3, velocity: Vec3, omega: Vec3) {
   const potential = MASS * G * Math.max(0, position.y);
   const translational = 0.5 * MASS * magnitude(velocity) ** 2;
@@ -337,7 +352,7 @@ export function fitFlightView(samples: Sample[], width: number, height: number):
   const padding = {
     top: compact ? 64 : 84,
     right: compact ? 28 : 42,
-    bottom: compact ? 34 : 44,
+    bottom: compact ? 66 : 82,
     left: compact ? 28 : 42,
   };
   const projectedX = samples.map((sample) => sample.position.x + sample.position.z * 0.28);
@@ -552,7 +567,7 @@ function drawFlight(
   ctx.lineTo(width - gutter, view.groundY);
   ctx.stroke();
   ctx.fillStyle = SWISS_CANVAS.ink;
-  ctx.fillText(compact ? "Y=0 m / CONTACT" : "Y = 0 m / CONTACT PLANE", gutter, Math.min(height - 8, view.groundY + 15));
+  ctx.fillText(compact ? "y=0 / CONTACT" : "y = 0 / CONTACT PLANE", gutter, view.groundY - 8);
 
   const strokeTrajectory = (until: number, color: string, lineWidth: number, dash: number[]) => {
     ctx.strokeStyle = color;
@@ -688,13 +703,38 @@ function drawFlight(
 
   drawCoin(ctx, sample, width, view, screenLift);
 
+  const formulaTop = view.groundY + 1;
+  ctx.fillStyle = SWISS_CANVAS.paper;
+  ctx.fillRect(0, formulaTop, width, Math.max(0, height - formulaTop));
+  ctx.textBaseline = "middle";
+  if (compact || width < 640) {
+    ctx.fillStyle = SWISS_CANVAS.ink;
+    ctx.font = `500 ${compact ? 10 : 11}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(formatContactDecision(result, true), width / 2, formulaTop + (height - formulaTop) / 2);
+  } else {
+    const formulaX = Math.max(gutter + 142, width * 0.47);
+    ctx.fillStyle = SWISS_CANVAS.red;
+    ctx.font = labelFont;
+    ctx.textAlign = "left";
+    ctx.fillText("CONTACT ORIENTATION", gutter, formulaTop + 24);
+    ctx.fillStyle = SWISS_CANVAS.muted;
+    ctx.font = `500 13px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.fillText("n(t_c) = R(q(t_c)) e_z", formulaX, formulaTop + 20);
+    ctx.fillStyle = SWISS_CANVAS.ink;
+    ctx.font = `500 15px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.fillText(formatContactDecision(result), formulaX, formulaTop + 44);
+  }
+
   ctx.fillStyle = SWISS_CANVAS.paper;
   ctx.fillRect(0, 0, width, headerHeight);
+  const predictionWidth = compact ? 96 : Math.min(190, Math.max(160, width * 0.24));
+  const predictionX = width - predictionWidth;
   ctx.strokeStyle = SWISS_CANVAS.ink;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(gutter, headerHeight - 0.5);
-  ctx.lineTo(width - gutter, headerHeight - 0.5);
+  ctx.lineTo(predictionX, headerHeight - 0.5);
   ctx.stroke();
   ctx.fillStyle = SWISS_CANVAS.red;
   ctx.fillRect(gutter, compact ? 13 : 16, compact ? 6 : 8, compact ? 15 : 19);
@@ -704,7 +744,16 @@ function drawFlight(
   ctx.textBaseline = "middle";
   ctx.fillText(compact ? "01 / TRAJECTORY" : "01 / SOLVED TRAJECTORY", gutter + (compact ? 13 : 17), headerHeight / 2);
   ctx.textAlign = "right";
-  ctx.fillText(`T / ${sample.time.toFixed(3)} s`, width - gutter, headerHeight / 2);
+  ctx.fillText(`T / ${sample.time.toFixed(3)} s`, predictionX - (compact ? 8 : 14), headerHeight / 2);
+  ctx.fillStyle = SWISS_CANVAS.red;
+  ctx.fillRect(predictionX, 0, predictionWidth, headerHeight);
+  ctx.fillStyle = SWISS_CANVAS.white;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `500 ${compact ? 8 : 10}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  ctx.fillText(compact ? "PREDICTED" : "PREDICTED SIDE", predictionX + (compact ? 9 : 13), compact ? 14 : 18);
+  ctx.font = `500 ${compact ? 13 : 20}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  ctx.fillText(result.face, predictionX + (compact ? 9 : 13), compact ? 33 : 40);
 }
 
 function buildPhaseMap(params: Params): PhaseMap {
@@ -1056,12 +1105,6 @@ export function FlipLab() {
     requestAnimationFrame(() => setRunning(true));
   };
 
-  const restart = () => {
-    setRunning(false);
-    progressRef.current = 0;
-    setProgress(0);
-  };
-
   const copyState = async () => {
     await navigator.clipboard.writeText(statePayload(params, initialOrientation));
     setStateCopied(true);
@@ -1088,10 +1131,6 @@ export function FlipLab() {
             <div>
               <p className="eyebrow">02 / SIMULATION</p>
               <h2>One state.<br />One trajectory.</h2>
-            </div>
-            <div className={`lab-outcome ${result.face.toLowerCase()}`} role="status" aria-live="polite">
-              <span>First-contact outcome</span>
-              <strong>{result.face}</strong>
             </div>
           </div>
 
@@ -1125,7 +1164,7 @@ export function FlipLab() {
               </fieldset>
 
               <details className="advanced-controls">
-                <summary>Advanced state + environment <span aria-hidden="true">+</span></summary>
+                <summary>Full state + environment <span aria-hidden="true">+</span></summary>
                 <fieldset className="control-group">
                   <legend>Secondary variables</legend>
                   <RangeControl id="horizontal-speed" label="Forward velocity" symbol="vₓ₀" value={params.horizontalSpeed} min={0} max={2} step={0.01} unit="m/s" onChange={(v) => setParam("horizontalSpeed", v)} />
@@ -1143,33 +1182,28 @@ export function FlipLab() {
 
             <section className="stage-panel" aria-label="Solved trajectory">
               <div className="stage-viewport">
+                <p className="sr-only" role="status" aria-live="polite">
+                  First-contact outcome: {result.face}. The contact normal has vertical component {result.impactNormal.y.toFixed(4)} with edge threshold 0.035.
+                </p>
                 <canvas
                   ref={flightCanvas}
                   className="flight-canvas"
                   role="img"
-                  aria-label={`Solved deterministic coin trajectory predicting ${result.face.toLowerCase()} at idealized first contact`}
-                >The solved trajectory reaches {result.apexHeight.toFixed(2)} metres and predicts {result.face.toLowerCase()}.</canvas>
+                  aria-label={`Solved deterministic coin trajectory. Predicted side ${result.face.toLowerCase()} at idealized first contact because the contact normal vertical component is ${result.impactNormal.y.toFixed(4)}.`}
+                >The solved trajectory reaches {result.apexHeight.toFixed(2)} metres. Predicted side: {result.face.toLowerCase()}. At contact, {formatContactDecision(result)}.</canvas>
               </div>
               <div className="stage-controls">
                 <div className="playback-row">
                   <button type="button" className="run-button" onClick={togglePlayback}>
-                    {running ? "Pause trajectory" : progress > 0 && progress < 0.999 ? "Resume trajectory" : progress >= 0.999 ? "Replay exact state" : "Play solved trajectory"}
+                    {running ? "Pause" : progress > 0 && progress < 0.999 ? "Resume" : progress >= 0.999 ? "Replay same state" : "Play trajectory"}
                   </button>
-                  <button type="button" className="secondary-button" onClick={restart} disabled={progress === 0}>Return to release</button>
                 </div>
                 <label className="timeline-control">
-                  <span>Trajectory time</span>
+                  <span>Time</span>
                   <input type="range" min={0} max={1000} value={Math.round(progress * 1000)} onChange={(event) => { setRunning(false); setProgress(Number(event.target.value) / 1000); }} />
                   <output>{currentSample.time.toFixed(3)} / {result.time.toFixed(3)} s</output>
                 </label>
-                <p className="same-state-note">Replay uses state {stateId} unchanged.</p>
               </div>
-              <dl className="result-strip" aria-label="Live trajectory values">
-                <div><dt>Time</dt><dd>{currentSample.time.toFixed(3)} s</dd></div>
-                <div><dt>Height</dt><dd>{currentSample.position.y.toFixed(3)} m</dd></div>
-                <div><dt>Impact speed</dt><dd>{result.impactSpeed.toFixed(2)} m/s</dd></div>
-                <div><dt>Impact nᵧ</dt><dd>{result.impactNormal.y.toFixed(4)}</dd></div>
-              </dl>
             </section>
           </div>
 
