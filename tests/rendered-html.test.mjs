@@ -21,8 +21,11 @@ test("server-renders the simulation page", async () => {
 
   const html = await response.text();
   assert.match(html, /Deterministic Flip Lab/);
-  assert.match(html, /A coin toss is a trajectory before it is a probability/);
-  assert.match(html, /Set the state\. Predict the face\./);
+  assert.match(html, /Control the toss\. Inspect every millisecond\./);
+  assert.match(html, /Define the state\. Inspect the trajectory\./);
+  assert.match(html, /Initial face phase/i);
+  assert.match(html, /Live telemetry/i);
+  assert.match(html, /Solver-generated phase map/i);
   assert.match(html, /Measurement uncertainty/i);
   assert.match(html, /href="\/explanation"[^>]*>Explanation/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
@@ -43,8 +46,13 @@ test("server-renders the explanation page", async () => {
 test("the client model is deterministic and transparent about scope", async () => {
   const source = await readFile(new URL("../app/FlipLab.tsx", import.meta.url), "utf8");
   const explanation = await readFile(new URL("../app/explanation/page.tsx", import.meta.url), "utf8");
-  assert.match(source, /const dt = 0\.001/);
-  assert.match(source, /function simulate\(params: Params\)/);
+  assert.match(source, /options\.dt \?\? 0\.001/);
+  assert.match(source, /function simulate\(params: Params, options: SimulationOptions/);
+  assert.match(source, /qAxisAngle\(omegaMid, angularStep\)/);
+  assert.match(source, /function supportGap/);
+  assert.match(source, /function buildPhaseMap/);
+  assert.match(source, /count = 81/);
+  assert.match(source, /Bounce, friction, rocking, rolling/);
   assert.match(explanation, /Euler’s rigid-body equations/);
   assert.match(explanation, /soft surface that absorbs the first impact/);
   assert.match(explanation, /Does not claim/i);

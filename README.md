@@ -16,16 +16,19 @@ The project separates two ideas that are often confused:
 
 ## What the simulation includes
 
+- Exact numeric and slider controls for release height, launch velocity, initial face phase, out-of-plane cant, and all three angular-velocity components
 - Coupled translational and rotational motion
-- Quaternion orientation integration
+- Midpoint rigid-body integration with exponential quaternion updates
 - Euler equations for a symmetric cylindrical rigid body
 - Orientation-dependent aerodynamic drag
 - Constant horizontal wind
 - Oriented-cylinder contact geometry
-- A soft inelastic landing model
-- A heads/tails phase-space slice
-- A deterministic uncertainty ensemble with no random-number generator
-- Repeat logging to show that identical input produces identical output
+- Sub-timestep interpolation of the first geometric contact
+- Live position, velocity, phase, face-normal, angular-speed, and energy telemetry
+- A solver-generated heads/tails/edge phase-space slice
+- A deterministic 81-state uncertainty ensemble with no random-number generator
+- A 1 ms / 0.5 ms / 0.25 ms convergence audit
+- State fingerprints and replay logging to show that identical input produces identical output
 
 ## State and equations
 
@@ -45,11 +48,11 @@ I ω̇ + ω × (Iω) = τ
 q̇ = ½ q ⊗ (0, ω)
 ```
 
-with a fixed 1 ms timestep. At first contact with the soft surface, the sign of the vertical component of the coin normal classifies the upward face.
+with a nominal 1 ms timestep. The rotational update uses a midpoint angular velocity and an exponential quaternion step. Contact is interpolated within the final timestep; the sign of the vertical component of the coin normal then classifies the upward face.
 
 ## Scientific scope
 
-This is an educational model, not a claim of perfect real-world measurement. It demonstrates that the specified classical equations define a deterministic state-to-outcome map. A real experiment must also estimate camera error, airflow fluctuations, surface microgeometry, restitution, friction, and model mismatch.
+This is an educational airborne and first-contact model, not a claim of perfect real-world measurement. The surface is assumed to capture the coin at first geometric contact. Bounce, friction, rocking, rolling, and final settling are not simulated. The model demonstrates that specified classical equations define a deterministic state-to-outcome map; a real experiment must also estimate camera error, airflow fluctuations, surface microgeometry, restitution, friction, and model mismatch.
 
 The strongest next test is to reconstruct a real coin’s six-degree-of-freedom initial state from synchronized high-speed cameras, predict the result before impact, and compare prediction with observation.
 
@@ -70,7 +73,7 @@ Then open the local URL printed by the development server.
 npm test
 ```
 
-The validation builds the production bundle, checks both server-rendered pages, and verifies important determinism and scientific-scope properties in the client model.
+The validation builds the production bundle, checks both server-rendered pages, and runs physics regressions for repeatability, face phase, ballistic flight, energy conservation, timestep convergence, presets, and finite extreme states.
 
 ## Primary references
 
